@@ -63,6 +63,23 @@ test("direct redirects serialize Unicode destinations for the Location header", 
   );
 });
 
+test("page redirects resolve the stored destination independently of the short URL", async () => {
+  const code = "PageLink";
+  statements.createLink.run(code, "https:example.com/docs", "page", 302, null, 0);
+  const request = new Request(`https://short.example/${code}`);
+
+  const response = await getShortLink({
+    params: { code },
+    request,
+    getClientAddress: () => "127.0.0.1"
+  });
+
+  assert.equal(response.status, 200);
+  const refresh = (await response.text()).match(/http-equiv="refresh" content="0;url=([^"]+)"/);
+  assert.ok(refresh);
+  assert.equal(new URL(refresh[1], request.url).href, "https://example.com/docs");
+});
+
 test("short links still redirect and record a hit when the proxy address is unavailable", async () => {
   const code = "NoProxy1";
   const destination = "https://example.com/docs";

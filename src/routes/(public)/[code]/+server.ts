@@ -41,8 +41,9 @@ export const GET: RequestHandler = async ({ params, request, getClientAddress })
   statements.createHit.run(link.id, ip, userAgent, referer);
   statements.incrementHitCount.run(link.id);
 
+  const destination = new URL(link.destination_url);
   if (link.redirect_mode === "page") {
-    return new Response(redirectPageHtml(link.destination_url), {
+    return new Response(redirectPageHtml(destination.href), {
       status: 200,
       headers: {
         "Content-Type": "text/html; charset=utf-8",
@@ -51,5 +52,5 @@ export const GET: RequestHandler = async ({ params, request, getClientAddress })
     });
   }
 
-  redirect(link.status_code as StatusCode, new URL(link.destination_url));
+  redirect(link.status_code as StatusCode, destination);
 };
