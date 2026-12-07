@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import { mkdtemp, rmdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import Database from "better-sqlite3";
+import { createServer } from "vite";
+
+const root = join(import.meta.dirname, "..");
+let vite;
+let directory;
+let db;
+let statements;
+let getShortLink;
+
+before(async () => {
+  directory = await mkdtemp(join(tmpdir(), "link-test-"));
+  vite = await createServer({
+    root,
+    configFile: false,
+    resolve: { alias: { $lib: join(root, "src/lib") } },
+    server: { middlewareMode: true, watch: null, ws: false }
+  });
+  db = new Database(":memory:");
+  globalThis.__db = db;
+  process.chdir(directory);
+  try {
+    ({ statements } = await vite.ssrLoadModule("/src/lib/db/index.ts"));
+    ({ GET: getShortLink } = await vite.ssrLoadModule("/src/routes/(public)/[code]/+server.ts"));
+  } finally {
+    process.chdir(root);
+  }
+});
+
+after(async () => {
+  await vite?.close();
+  db?.close();
+  delete globalThis.__db;
+  if (directory) {
+    await rmdir(join(directory, "data"));
+    await rmdir(directory);
+  }
+});
+
+test("direct redirects serialize Unicode destinations for the Location header", async () => {
+  const code = "Unicode1";
+  statements.createLink.run(code, "https://example.com/東京?q=雪", "direct", 307, null, 0);
+
+  await assert.rejects(
+    getShortLink({
+      params: { code },
+      request: new Request(`https://short.example/${code}`),
+      getClientAddress: () => "127.0.0.1"
+    }),
+    (redirect) => {
+      assert.equal(redirect.status, 307, String(redirect));
+      assert.equal(redirect.location, "https://example.com/%E6%9D%B1%E4%BA%AC?q=%E9%9B%AA");
+      return true;
+    }
+  );
+});

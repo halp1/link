@@ -51,5 +51,5 @@ export const GET: RequestHandler = async ({ params, request, getClientAddress })
     });
   }
 
-  redirect(link.status_code as StatusCode, link.destination_url);
+  redirect(link.status_code as StatusCode, new URL(link.destination_url));
 };
