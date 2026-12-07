@@ -87,7 +87,7 @@ export const statements = {
   getLinkByCode: db.prepare<[string], Link>("SELECT * FROM links WHERE code = ?"),
   getLinkById: db.prepare<[number], Link>("SELECT * FROM links WHERE id = ?"),
   getAllLinks: db.prepare<[], Link>(
-    "SELECT * FROM links ORDER BY created_at DESC"
+    "SELECT * FROM links ORDER BY created_at DESC, id DESC"
   ),
   deleteLink: db.prepare<[number], void>("DELETE FROM links WHERE id = ?"),
   deleteExpiredLinks: db.prepare<[], void>(
@@ -107,7 +107,7 @@ export const statements = {
     "INSERT INTO hits (link_id, ip_address, user_agent, referer) VALUES (?, ?, ?, ?)"
   ),
   getHitsForLink: db.prepare<[number, number, number], Hit>(
-    "SELECT * FROM hits WHERE link_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?"
+    "SELECT * FROM hits WHERE link_id = ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?"
   ),
   countHitsForLink: db.prepare<[number], CountRow>(
     "SELECT COUNT(*) as count FROM hits WHERE link_id = ?"
