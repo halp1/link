@@ -30,7 +30,7 @@ function firstPublicIp(header: string | null): string | null {
  * Cloudflare Tunnel + Coolify put the socket at an internal hop (e.g. 10.0.1.6).
  * Prefer CF / proxy headers, then fall back to the TCP peer.
  */
-export function getClientIp(request: Request, fallback: () => string): string {
+export function getClientIp(request: Request, fallback: () => string): string | null {
   const cf = request.headers.get("cf-connecting-ip")?.trim();
   if (cf) return cf;
 
@@ -43,5 +43,10 @@ export function getClientIp(request: Request, fallback: () => string): string {
   const forwarded = firstPublicIp(request.headers.get("x-forwarded-for"));
   if (forwarded) return forwarded;
 
-  return fallback();
+  try {
+    return fallback() || null;
+  } catch {
+    // Adapter-node throws if its configured address header is absent.
+    return null;
+  }
 }

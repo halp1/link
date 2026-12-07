@@ -38,7 +38,7 @@ export const GET: RequestHandler = async ({ params, request, getClientAddress })
   const userAgent = request.headers.get("user-agent");
   const referer = request.headers.get("referer");
 
-  statements.createHit.run(link.id, ip || null, userAgent, referer);
+  statements.createHit.run(link.id, ip, userAgent, referer);
   statements.incrementHitCount.run(link.id);
 
   if (link.redirect_mode === "page") {

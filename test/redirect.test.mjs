@@ -59,3 +59,28 @@ test("direct redirects serialize Unicode destinations for the Location header", 
     }
   );
 });
+
+test("short links still redirect and record a hit when the proxy address is unavailable", async () => {
+  const code = "NoProxy1";
+  const destination = "https://example.com/docs";
+  const { lastInsertRowid } = statements.createLink.run(code, destination, "direct", 302, null, 0);
+
+  await assert.rejects(
+    getShortLink({
+      params: { code },
+      request: new Request(`https://short.example/${code}`),
+      getClientAddress: () => {
+        throw new Error("Configured address header is absent");
+      }
+    }),
+    (redirect) => {
+      assert.equal(redirect.status, 302, String(redirect));
+      assert.equal(redirect.location, destination);
+      return true;
+    }
+  );
+
+  const hits = statements.getHitsForLink.all(lastInsertRowid, 10, 0);
+  assert.deepEqual(hits.map((hit) => hit.ip_address), [null]);
+  assert.equal(statements.getLinkById.get(lastInsertRowid).hit_count, 1);
+});
